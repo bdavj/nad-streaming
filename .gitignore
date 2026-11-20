@@ -4,3 +4,5 @@ build/src/
 *.tar
 *.st
 .DS_Store
+.claude/worktrees/
+.superpowers/
