@@ -50,6 +50,7 @@ set(NADCORE_SOURCES
   src/policy.cpp
   src/formats.cpp
   src/cli.cpp
+  src/app.cpp
   vendor/file_persistence_provider.cpp
 )
 set(PLAYER_TEST_SOURCES
