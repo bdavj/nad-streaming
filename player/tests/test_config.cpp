@@ -18,3 +18,29 @@ TEST(Config, BadValuesKeepDefaultsAndTrimsWhitespace) {
   EXPECT_EQ(c.idle_off_min, 10);
   EXPECT_EQ(c.name, "X");
 }
+TEST(Config, DbRangeMustBeFiniteAndOrdered) {
+  auto c = parse_config("min_db=-20\nmax_db=-70\n", "h");  // reversed
+  EXPECT_DOUBLE_EQ(c.min_db, -70); EXPECT_DOUBLE_EQ(c.max_db, -20);
+  c = parse_config("min_db=-30\nmax_db=-30\n", "h");  // empty range
+  EXPECT_DOUBLE_EQ(c.min_db, -70); EXPECT_DOUBLE_EQ(c.max_db, -20);
+  c = parse_config("min_db=nan\nmax_db=-10\n", "h");
+  EXPECT_DOUBLE_EQ(c.min_db, -70); EXPECT_DOUBLE_EQ(c.max_db, -20);
+  c = parse_config("min_db=-80\nmax_db=inf\n", "h");
+  EXPECT_DOUBLE_EQ(c.min_db, -70); EXPECT_DOUBLE_EQ(c.max_db, -20);
+  c = parse_config("min_db=-80\n", "h");  // only one given, still ordered: accepted
+  EXPECT_DOUBLE_EQ(c.min_db, -80); EXPECT_DOUBLE_EQ(c.max_db, -20);
+}
+TEST(Config, IdleOffAtLeastOneMinute) {
+  EXPECT_EQ(parse_config("idle_off_min=0\n", "h").idle_off_min, 10);
+  EXPECT_EQ(parse_config("idle_off_min=-5\n", "h").idle_off_min, 10);
+  EXPECT_EQ(parse_config("idle_off_min=1\n", "h").idle_off_min, 1);
+}
+TEST(Config, AllowUnpairedIsCaseInsensitiveAndStrict) {
+  for (const char* v : {"1", "true", "TRUE", "Yes", "on", "On"})
+    EXPECT_TRUE(parse_config(std::string("allow_unpaired=0\nallow_unpaired=") + v + "\n", "h").allow_unpaired) << v;
+  for (const char* v : {"0", "false", "False", "NO", "off", "OFF"})
+    EXPECT_FALSE(parse_config(std::string("allow_unpaired=") + v + "\n", "h").allow_unpaired) << v;
+  // Unrecognised: keep the default (true), not "anything but no".
+  EXPECT_TRUE(parse_config("allow_unpaired=nope\n", "h").allow_unpaired);
+  EXPECT_TRUE(parse_config("allow_unpaired=\n", "h").allow_unpaired);
+}

@@ -13,4 +13,7 @@ struct Config {
 };
 
 // key=value lines; '#' comments; unknown keys and unparsable values are ignored.
+// Validation (with a warning on stderr): min_db/max_db must be finite with min_db < max_db,
+// else both revert to defaults; idle_off_min must be >= 1; allow_unpaired takes
+// 1/true/yes/on or 0/false/no/off (any case), anything else keeps the default.
 Config parse_config(std::string_view text, std::string default_name);
