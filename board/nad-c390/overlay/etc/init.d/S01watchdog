@@ -1,0 +1,6 @@
+#!/bin/sh
+# Feed the i.MX53 hardware watchdog, as BluOS does (rcS-common). If we hang, the card resets.
+case "$1" in
+start) watchdog -t 5 /dev/watchdog ;;
+stop) ;;  # once opened, the i.MX watchdog cannot be stopped; keep feeding until reset
+esac
