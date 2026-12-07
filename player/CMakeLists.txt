@@ -44,6 +44,7 @@ set(NADCORE_SOURCES
   src/sample_convert.cpp
   src/audio_sink.cpp
   src/wav_pcm.cpp
+  src/display.cpp
   vendor/file_persistence_provider.cpp
 )
 set(PLAYER_TEST_SOURCES
@@ -53,6 +54,7 @@ set(PLAYER_TEST_SOURCES
   tests/test_amp_link.cpp
   tests/test_sample_convert.cpp
   tests/test_audio_sink.cpp
+  tests/test_display.cpp
 )
 # ---------------------------------------------------------------------------------
 
