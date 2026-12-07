@@ -14,8 +14,28 @@ This loads the card's own kernel from the eMMC and runs it with our root. The sy
 
 ## Rules
 
-- **Never run `saveenv`.** Leaving the environment untouched is what makes a power-cycle a guaranteed way back to BluOS.
+- Don't run `saveenv` at the U-Boot prompt. Change the default boot only with `nad-boot` (below), which leaves BluOS's own `bootcmd_mmc` untouched.
 - Don't write to the eMMC boot partitions, the raw area before partition 1, or partition 4 (security store).
 - Don't use U-Boot's `dhcp`/`tftp`. The network stack hangs on this board and needs a power-cycle.
-- The i.MX watchdog is fed by BusyBox `watchdog` (`S01watchdog`). If the system hangs, the card resets and boots BluOS.
+- The i.MX watchdog is fed by BusyBox `watchdog` (`S01watchdog`). If the system hangs, the card resets and boots whatever `nad-boot` last chose.
 - `reboot` may halt the card rather than restart it. Power-cycle at the mains instead.
+
+## Making it the default
+
+Once the system works when booted by hand, make it boot on its own. On the card:
+
+```
+nad-boot            # shows the current choice
+nad-boot sendspin   # boot this system from now on
+nad-boot bluos      # go back to BluOS on the next power-cycle
+```
+
+`nad-boot` uses U-Boot's `fw_setenv` (config in `/etc/fw_env.config`: 128 KiB at eMMC byte `0xC0000`). It adds `bootargs_sendspin` and `bootcmd_sendspin` and points `bootcmd` at them; BluOS's `bootcmd_mmc` stays as it was, so `nad-boot bluos` is a one-word revert.
+
+**Back up the environment first** (from either system):
+
+```
+ssh root@<card> 'dd if=/dev/mmcblk0 bs=512 skip=1536 count=256' > uboot-env.bin
+```
+
+**If the card no longer boots** (for example the data partition was wiped), stop U-Boot on the serial console as above and either boot BluOS once with `run bootcmd_mmc`, or restore the default with `setenv bootcmd run bootcmd_mmc` then `saveenv`. Note that a BluOS factory reset reformats the data partition, removing this system: switch back with `nad-boot bluos` before doing one.

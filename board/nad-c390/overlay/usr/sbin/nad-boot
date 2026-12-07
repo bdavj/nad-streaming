@@ -1,0 +1,27 @@
+#!/bin/sh
+# Choose what the card boots after the next power-cycle.
+#   nad-boot            show the current choice
+#   nad-boot sendspin   boot this system (kernel from eMMC, root /sendspin on p3)
+#   nad-boot bluos      boot BluOS (the card's original bootcmd, which is never modified)
+set -e
+mkdir -p /run/lock  # fw_setenv locks /var/lock/fw_printenv.lock
+case "$1" in
+sendspin)
+	fw_setenv bootargs_sendspin 'setenv bootargs ${bootargs} root=/dev/mmcblk0p3 rw rootwait rootfstype=ext4 init=/sendspin/chroot-init'
+	fw_setenv bootcmd_sendspin 'run bootargs_base bootargs_sendspin;mmc read 0 ${loadaddr} 0x3000 0x2800;bootm'
+	fw_setenv bootcmd 'run bootcmd_sendspin'
+	;;
+bluos)
+	fw_setenv bootcmd 'run bootcmd_mmc'
+	;;
+"") ;;
+*)
+	echo "usage: nad-boot [sendspin|bluos]" >&2
+	exit 2
+	;;
+esac
+case "$(fw_printenv -n bootcmd)" in
+"run bootcmd_sendspin") echo "next boot: sendspin" ;;
+"run bootcmd_mmc") echo "next boot: bluos" ;;
+*) echo "next boot: unknown bootcmd '$(fw_printenv -n bootcmd)'" ;;
+esac
