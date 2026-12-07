@@ -29,3 +29,23 @@ TEST(AmpProtocol, MediaActions) {
   EXPECT_EQ(parse_media_action("Stop"), MediaAction::Stop);
   EXPECT_FALSE(parse_media_action("Bogus").has_value());
 }
+
+TEST(LineSplitter, DropsOverlongLine) {
+  LineSplitter sp;
+  auto a = sp.feed(std::string(300, 'A'));
+  EXPECT_TRUE(a.empty());
+  auto m = sp.feed("\rMain.Power=On\r");
+  ASSERT_EQ(m.size(), 1u);
+  EXPECT_EQ(m[0].key, "Main.Power");
+  EXPECT_EQ(m[0].value, "On");
+}
+
+TEST(LineSplitter, DropsOverlongLineWithEquals) {
+  LineSplitter sp;
+  // Would parse as a message if the buffer were unbounded.
+  EXPECT_TRUE(sp.feed("Main.Title=" + std::string(300, 'A')).empty());
+  EXPECT_TRUE(sp.feed("BBB").empty());  // still discarding
+  auto m = sp.feed("\rMain.Mute=On\r");
+  ASSERT_EQ(m.size(), 1u);
+  EXPECT_EQ(m[0].key, "Main.Mute");
+}

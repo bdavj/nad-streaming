@@ -4,9 +4,16 @@ std::vector<AmpMessage> LineSplitter::feed(std::string_view bytes) {
   std::vector<AmpMessage> out;
   for (char c : bytes) {
     if (c != '\r' && c != '\n') {
+      if (discarding_) continue;
+      if (buf_.size() >= kMaxLine) {
+        buf_.clear();
+        discarding_ = true;
+        continue;
+      }
       buf_.push_back(c);
       continue;
     }
+    discarding_ = false;
     if (!buf_.empty()) {
       auto eq = buf_.find('=');
       if (eq != std::string::npos && eq > 0)
@@ -54,4 +61,13 @@ std::optional<MediaAction> parse_media_action(std::string_view value) {
   if (value == "Pause") return MediaAction::Pause;
   if (value == "Stop") return MediaAction::Stop;
   return std::nullopt;
+}
+
+std::string strip_control(std::string_view s) {
+  std::string out(s);
+  for (char& c : out) {
+    unsigned char u = static_cast<unsigned char>(c);
+    if (u < 0x20 || u == 0x7F) c = ' ';
+  }
+  return out;
 }

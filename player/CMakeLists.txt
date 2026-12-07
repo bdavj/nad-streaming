@@ -40,12 +40,14 @@ set(NADCORE_SOURCES
   src/config.cpp
   src/amp_protocol.cpp
   src/volume_map.cpp
+  src/amp_link.cpp
   vendor/file_persistence_provider.cpp
 )
 set(PLAYER_TEST_SOURCES
   tests/test_config.cpp
   tests/test_amp_protocol.cpp
   tests/test_volume_map.cpp
+  tests/test_amp_link.cpp
 )
 # ---------------------------------------------------------------------------------
 
@@ -55,6 +57,9 @@ target_include_directories(nadcore PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/src
   ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(nadcore PUBLIC sendspin)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  target_link_libraries(nadcore PUBLIC util)
+endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   find_package(ALSA REQUIRED)
