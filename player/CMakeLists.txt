@@ -48,6 +48,8 @@ set(NADCORE_SOURCES
   src/wav_pcm.cpp
   src/display.cpp
   src/policy.cpp
+  src/formats.cpp
+  src/cli.cpp
   vendor/file_persistence_provider.cpp
 )
 set(PLAYER_TEST_SOURCES
@@ -59,6 +61,8 @@ set(PLAYER_TEST_SOURCES
   tests/test_audio_sink.cpp
   tests/test_display.cpp
   tests/test_policy.cpp
+  tests/test_formats.cpp
+  tests/test_cli.cpp
 )
 # ---------------------------------------------------------------------------------
 
