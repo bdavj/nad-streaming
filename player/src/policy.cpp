@@ -8,6 +8,9 @@ namespace {
 constexpr int kSendspinSource = 9;
 constexpr auto kSelectDelay = std::chrono::seconds(5);
 constexpr auto kSelectGuard = std::chrono::seconds(3);
+// The amp only reports to the card while the card's input is selected, so a switch to another
+// input (or power-off from there) goes unannounced. Ask instead.
+constexpr auto kPollInterval = std::chrono::seconds(2);
 }  // namespace
 
 Policy::Policy(AmpPort& amp, ClientPort& client, Display& display, VolumeMap vm,
@@ -115,6 +118,11 @@ void Policy::on_amp_message(const AmpMessage& m, Clock::time_point now) {
 }
 
 void Policy::tick(Clock::time_point now) {
+  if (amp_.state().power.value_or(false) && (!next_poll_ || now >= *next_poll_)) {
+    amp_.query("Main.Power");
+    amp_.query("Main.Source");
+    next_poll_ = now + kPollInterval;
+  }
   if (pending_select_deadline_ && now >= *pending_select_deadline_) {
     pending_select_deadline_.reset();
     select_source(now);

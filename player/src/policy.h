@@ -38,6 +38,7 @@ class Policy {
   std::optional<Clock::time_point> pending_select_deadline_;
   std::optional<Clock::time_point> select_guard_deadline_;  // Source=9 sent, awaiting echo
   std::optional<Clock::time_point> idle_deadline_;
+  std::optional<Clock::time_point> next_poll_;  // amp state is polled while the amp is on
   std::optional<uint8_t> last_pct_;
   std::optional<bool> last_muted_;
 };

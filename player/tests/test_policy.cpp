@@ -15,7 +15,8 @@ struct FakeAmp : AmpPort {
   Sends sent;
   AmpState st;
   void send(std::string_view k, std::string_view v) override { sent.emplace_back(k, v); }
-  void query(std::string_view) override {}
+  std::vector<std::string> queries;
+  void query(std::string_view k) override { queries.emplace_back(k); }
   AmpState state() const override { return st; }
 };
 
@@ -282,4 +283,31 @@ TEST_F(PolicyTest, StreamStartAfterLeaveReselects) {
   policy.on_stream_start(t0 + 10s);  // no on_stream_end happened
   EXPECT_EQ(amp.sent, S({{"Main.Source", "9"}}));
   EXPECT_TRUE(policy.streaming());
+}
+
+// The amp does not announce input changes made while another input is active, so the card
+// must ask: every 2 s while the amp is on.
+TEST_F(PolicyTest, PollsPowerAndSourceWhileOn) {
+  set(true, 9);
+  policy.tick(t0);
+  EXPECT_EQ(amp.queries, (std::vector<std::string>{"Main.Power", "Main.Source"}));
+  policy.tick(t0 + 1s);
+  EXPECT_EQ(amp.queries.size(), 2u);
+  policy.tick(t0 + 2s);
+  EXPECT_EQ(amp.queries.size(), 4u);
+}
+
+TEST_F(PolicyTest, NoPollWhileOff) {
+  set(false, 9);
+  policy.tick(t0);
+  policy.tick(t0 + 5s);
+  EXPECT_TRUE(amp.queries.empty());
+}
+
+TEST_F(PolicyTest, PolledSourceChangeLeaves) {
+  set(true, 9);
+  policy.on_stream_start(t0);
+  policy.tick(t0 + 1s);
+  msg("Main.Source", "3", t0 + 1s);  // the amp's answer to the poll
+  EXPECT_EQ(client.leaves, 1);
 }
