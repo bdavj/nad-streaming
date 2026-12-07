@@ -97,6 +97,8 @@ tools/measure/{uart-log.sh,quality-probe.sh,rate-check.sh}
 
 ### Task 1: Milestone-1 measurements on the card (needs the owner)
 
+> **Status 2026-12-07:** the rate check is done; all six rates are exact (see `docs/HARDWARE.md`). The owner skipped the button and display probes. The media-action table comes from NAD's documentation, and the remaining facts are confirmed in Task 9. Implementers: skip this task.
+
 This task produces facts, not product code. Tasks 2–6 don't wait for it: they use the defaults below, and Task 9 applies the results.
 
 **Files:**
@@ -221,7 +223,7 @@ TEST(Config, ParsesAndDefaults) {
 ```
 
 - [ ] **Step 3: Run the tests and see them fail.** `cmake -S player -B player/build && cmake --build player/build -j && ctest --test-dir player/build`. Expected: build errors or test failures.
-- [ ] **Step 4: Implement** `config.cpp`, `amp_protocol.cpp` and `volume_map.cpp`. `parse_media_action` table: `SkipForward`→Next. Add the rest from Task 1's table when it lands. Until then, add `SkipBackward`→Previous, `Play`→Play, `Pause`→Pause and `PlayPause`→PlayPause as provisional entries, marked `// provisional until Task 1`.
+- [ ] **Step 4: Implement** `config.cpp`, `amp_protocol.cpp` and `volume_map.cpp`. `parse_media_action` table: `SkipForward`→Next. Add the rest from Task 1's table when it lands. Until then, add `SkipBack`→Previous, `Play`→Play, `Pause`→Pause and `Stop`→Stop (from the owner, per NAD docs; Task 1 confirms on the real remote).
 - [ ] **Step 5: Run `ctest --test-dir player/build`.** Expected: all pass.
 - [ ] **Step 6: Commit** with "player: skeleton, config, amp protocol, volume map". Add `player/build/` to `.gitignore`.
 
