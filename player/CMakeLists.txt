@@ -41,6 +41,9 @@ set(NADCORE_SOURCES
   src/amp_protocol.cpp
   src/volume_map.cpp
   src/amp_link.cpp
+  src/sample_convert.cpp
+  src/audio_sink.cpp
+  src/wav_pcm.cpp
   vendor/file_persistence_provider.cpp
 )
 set(PLAYER_TEST_SOURCES
@@ -48,6 +51,8 @@ set(PLAYER_TEST_SOURCES
   tests/test_amp_protocol.cpp
   tests/test_volume_map.cpp
   tests/test_amp_link.cpp
+  tests/test_sample_convert.cpp
+  tests/test_audio_sink.cpp
 )
 # ---------------------------------------------------------------------------------
 
