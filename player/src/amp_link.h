@@ -30,6 +30,8 @@ class AmpLink : public AmpPort {
 
   void start();
   void stop();
+  // True from start() until the reader thread exits (EOF/hard error on the UART, or stop()).
+  bool alive() const { return alive_; }
 
   // CR/LF and other control chars in key/value are replaced by spaces.
   // A pending entry with the same key (and kind) is replaced in place.
@@ -63,6 +65,7 @@ class AmpLink : public AmpPort {
   bool write_failing_ = false;  // in a failure streak (log once)
   std::thread reader_;
   std::atomic<bool> running_{false};
+  std::atomic<bool> alive_{false};
 
   mutable std::mutex mu_;
   AmpState state_;

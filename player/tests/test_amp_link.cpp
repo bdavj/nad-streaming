@@ -184,3 +184,19 @@ TEST(AmpLink, RetriesFailedWriteInOrder) {
   const std::string want = "\rMain.Power=On\r\rUI.Title=a\r";
   EXPECT_EQ(pty.read_slave(want.size()), want);
 }
+
+TEST(AmpLink, AliveUntilPeerHangsUp) {
+  Pty pty;
+  AmpLink link(pty.master);
+  pty.master = -1;
+  EXPECT_FALSE(link.alive());  // not started
+  link.start();
+  EXPECT_TRUE(link.alive());
+  close(pty.slave);  // the other end goes away: reader sees HUP/EOF/EIO
+  pty.slave = -1;
+  auto deadline = steady_clock::now() + seconds(2);
+  while (link.alive() && steady_clock::now() < deadline) std::this_thread::sleep_for(milliseconds(5));
+  EXPECT_FALSE(link.alive());
+  link.stop();
+  EXPECT_FALSE(link.alive());
+}

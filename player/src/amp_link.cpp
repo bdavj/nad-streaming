@@ -43,6 +43,7 @@ AmpLink::~AmpLink() {
 
 void AmpLink::start() {
   if (running_.exchange(true)) return;
+  alive_ = true;
   reader_ = std::thread([this] { reader_loop(); });
 }
 
@@ -185,4 +186,6 @@ void AmpLink::reader_loop() {
     }
     if (p.revents & (POLLHUP | POLLERR | POLLNVAL)) break;
   }
+  if (running_) std::fprintf(stderr, "amp: UART reader stopped (EOF or error)\n");
+  alive_ = false;
 }
