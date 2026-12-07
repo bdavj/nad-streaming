@@ -2,6 +2,8 @@
 #include <atomic>
 #include <chrono>
 #include <deque>
+#include <functional>
+#include <sys/types.h>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -36,7 +38,13 @@ class AmpLink : public AmpPort {
   AmpState state() const override;
 
   std::vector<AmpMessage> take_messages();
+  // Writes at most one queued message per min_gap. A failed write requeues the message
+  // (unless a newer value for the same key arrived) and is retried by a later pump().
   void pump(std::chrono::steady_clock::time_point now);
+
+  // Test seam: replace ::write().
+  using WriteFn = std::function<ssize_t(int, const void*, size_t)>;
+  void set_write_fn(WriteFn fn) { write_fn_ = std::move(fn); }
 
  private:
   struct Pending {
@@ -47,10 +55,12 @@ class AmpLink : public AmpPort {
   void enqueue(std::string key, std::string wire, bool is_query);
   void reader_loop();
   void apply(const AmpMessage& m);  // requires mu_ held
-  bool write_all(const std::string& data);
+  bool write_all(const std::string& data, int* err);
 
   int fd_;
   std::chrono::milliseconds min_gap_;
+  WriteFn write_fn_;
+  bool write_failing_ = false;  // in a failure streak (log once)
   std::thread reader_;
   std::atomic<bool> running_{false};
 

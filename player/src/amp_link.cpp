@@ -6,7 +6,9 @@
 #include <unistd.h>
 
 #include <cerrno>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 int AmpLink::open_uart(const std::string& path) {
   int fd = ::open(path.c_str(), O_RDWR | O_NOCTTY);
@@ -85,33 +87,51 @@ std::vector<AmpMessage> AmpLink::take_messages() {
 }
 
 void AmpLink::pump(std::chrono::steady_clock::time_point now) {
-  std::string wire;
+  Pending item;
   {
     std::lock_guard<std::mutex> lk(mu_);
     if (outq_.empty()) return;
     if (last_write_ && now - *last_write_ < min_gap_) return;
-    wire = std::move(outq_.front().wire);
+    item = std::move(outq_.front());
     outq_.pop_front();
     last_write_ = now;
   }
-  write_all(wire);
+  int err = 0;
+  bool ok = write_all(item.wire, &err);
+  std::lock_guard<std::mutex> lk(mu_);
+  if (ok) {
+    write_failing_ = false;
+    return;
+  }
+  if (!write_failing_) {
+    write_failing_ = true;
+    std::fprintf(stderr, "amp: write failed (%s); will retry\n", std::strerror(err));
+  }
+  for (const auto& p : outq_)
+    if (p.is_query == item.is_query && p.key == item.key) return;  // newer value wins
+  outq_.push_front(std::move(item));
 }
 
-bool AmpLink::write_all(const std::string& data) {
+bool AmpLink::write_all(const std::string& data, int* err) {
   size_t off = 0;
   int stalls = 0;
   while (off < data.size()) {
-    ssize_t n = ::write(fd_, data.data() + off, data.size() - off);
+    ssize_t n = write_fn_ ? write_fn_(fd_, data.data() + off, data.size() - off)
+                         : ::write(fd_, data.data() + off, data.size() - off);
     if (n > 0) {
       off += static_cast<size_t>(n);
       stalls = 0;
     } else if (n < 0 && errno == EINTR) {
       continue;
     } else if (n < 0 && errno == EAGAIN) {
-      if (++stalls > 50) return false;  // ~500 ms without progress: give up on this message
+      if (++stalls > 50) {
+        *err = EAGAIN;
+        return false;
+      }  // ~500 ms without progress: give up on this message
       pollfd p{fd_, POLLOUT, 0};
       ::poll(&p, 1, 10);
     } else {
+      *err = errno;
       return false;
     }
   }

@@ -134,3 +134,53 @@ TEST(AmpLink, QueryIsFormattedAndStripped) {
     EXPECT_EQ(pty.read_slave(want.size()), want);
   }
 }
+
+TEST(AmpLink, RequeuesOnWriteFailure) {
+  Pty pty;
+  AmpLink link(pty.master);
+  pty.master = -1;
+  bool fail = true;
+  link.set_write_fn([&](int fd, const void* b, size_t n) -> ssize_t {
+    if (fail) {
+      errno = EIO;
+      return -1;
+    }
+    return ::write(fd, b, n);
+  });
+  link.send("Main.Power", "On");
+  link.send("Main.Volume", "-40");
+  auto t = steady_clock::now();
+  link.pump(t);  // fails, requeued at front
+  link.send("Main.Power", "Off");  // newer value supersedes the failed one
+  fail = false;
+  link.pump(t + milliseconds(10));  // within min_gap: nothing
+  link.pump(t + milliseconds(60));
+  link.pump(t + milliseconds(120));
+  link.pump(t + milliseconds(180));
+  // Power was requeued at the front; the newer value coalesces into it in place.
+  const std::string want = "\rMain.Power=Off\r\rMain.Volume=-40\r";
+  EXPECT_EQ(pty.read_slave(want.size()), want);
+}
+
+TEST(AmpLink, RetriesFailedWriteInOrder) {
+  Pty pty;
+  AmpLink link(pty.master);
+  pty.master = -1;
+  bool fail = true;
+  link.set_write_fn([&](int fd, const void* b, size_t n) -> ssize_t {
+    if (fail) {
+      errno = EIO;
+      return -1;
+    }
+    return ::write(fd, b, n);
+  });
+  link.send("Main.Power", "On");
+  link.send("UI.Title", "a");
+  auto t = steady_clock::now();
+  link.pump(t);
+  fail = false;
+  link.pump(t + milliseconds(60));
+  link.pump(t + milliseconds(120));
+  const std::string want = "\rMain.Power=On\r\rUI.Title=a\r";
+  EXPECT_EQ(pty.read_slave(want.size()), want);
+}
