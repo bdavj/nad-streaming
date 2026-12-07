@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(sendspin_nad LANGUAGES CXX)
+project(sendspin_nad VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,9 +27,11 @@ set(SENDSPIN_ENABLE_OPUS OFF CACHE BOOL "" FORCE)
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SENDSPIN_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 
+# Single source of truth for the library version: used for the fetch and for --version.
+set(SENDSPIN_CPP_TAG v0.10.0)
 FetchContent_Declare(sendspin
   GIT_REPOSITORY https://github.com/Sendspin/sendspin-cpp.git
-  GIT_TAG v0.10.0
+  GIT_TAG ${SENDSPIN_CPP_TAG}
   GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(sendspin)
 
