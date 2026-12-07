@@ -4,3 +4,4 @@ out-build.log
 local/
 .worktrees/
 .superpowers/
+player/build/
