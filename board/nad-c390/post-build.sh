@@ -21,3 +21,9 @@ fi
 if ! grep -q sendspin-nad "$TARGET_DIR/etc/inittab"; then
 	echo "::respawn:/bin/sh -c 'exec /usr/bin/sendspin-nad 2>&1 | /usr/bin/logger -t sendspin-nad'" >> "$TARGET_DIR/etc/inittab"
 fi
+
+# Keep dropbear's host key across boots: Buildroot points /etc/dropbear at tmpfs when the rootfs isn't remounted rw.
+if [ -L "$TARGET_DIR/etc/dropbear" ]; then
+	rm "$TARGET_DIR/etc/dropbear"
+	install -d -m 755 "$TARGET_DIR/etc/dropbear"
+fi
