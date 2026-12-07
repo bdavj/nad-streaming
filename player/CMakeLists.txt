@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.28)
 project(sendspin_nad VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -32,7 +32,8 @@ set(SENDSPIN_CPP_TAG v0.10.0)
 FetchContent_Declare(sendspin
   GIT_REPOSITORY https://github.com/Sendspin/sendspin-cpp.git
   GIT_TAG ${SENDSPIN_CPP_TAG}
-  GIT_SHALLOW TRUE)
+  GIT_SHALLOW TRUE
+  EXCLUDE_FROM_ALL)  # keep the library's headers/cmake files out of `install`
 FetchContent_MakeAvailable(sendspin)
 
 configure_file(src/version.h.in version.h)
@@ -86,6 +87,7 @@ endif()
 
 add_executable(sendspin-nad src/main.cpp)
 target_link_libraries(sendspin-nad PRIVATE nadcore)
+install(TARGETS sendspin-nad RUNTIME DESTINATION bin)
 
 if(NAD_BUILD_TESTS)
   set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)

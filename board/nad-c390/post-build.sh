@@ -16,3 +16,8 @@ if [ -f "$EXT_DIR/local/authorized_keys" ]; then
 else
 	echo "post-build: WARNING: no local/authorized_keys, so SSH login will not work (serial console only)" >&2
 fi
+
+# Run the player under init, logs to syslog. Appended (not overlaid) so Buildroot's generated getty line stays.
+if ! grep -q sendspin-nad "$TARGET_DIR/etc/inittab"; then
+	echo "::respawn:/bin/sh -c 'exec /usr/bin/sendspin-nad 2>&1 | /usr/bin/logger -t sendspin-nad'" >> "$TARGET_DIR/etc/inittab"
+fi

@@ -1,0 +1,13 @@
+SENDSPIN_NAD_VERSION = 0.1.0
+SENDSPIN_NAD_SITE = $(BR2_EXTERNAL_NAD_PATH)/player
+SENDSPIN_NAD_SITE_METHOD = local
+SENDSPIN_NAD_DEPENDENCIES = alsa-lib
+# Buildroot disconnects FetchContent by default; sendspin-cpp and its deps are fetched at build time.
+SENDSPIN_NAD_CONF_OPTS = -DNAD_BUILD_TESTS=OFF -DFETCHCONTENT_FULLY_DISCONNECTED=OFF
+
+define SENDSPIN_NAD_INSTALL_STATE_DIR
+	$(INSTALL) -d -m 700 $(TARGET_DIR)/var/lib/sendspin-nad
+endef
+SENDSPIN_NAD_POST_INSTALL_TARGET_HOOKS += SENDSPIN_NAD_INSTALL_STATE_DIR
+
+$(eval $(cmake-package))

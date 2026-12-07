@@ -44,3 +44,11 @@ TEST(Config, AllowUnpairedIsCaseInsensitiveAndStrict) {
   EXPECT_TRUE(parse_config("allow_unpaired=nope\n", "h").allow_unpaired);
   EXPECT_TRUE(parse_config("allow_unpaired=\n", "h").allow_unpaired);
 }
+TEST(Config, LogLevel) {
+  EXPECT_EQ(parse_config("", "h").log_level, "warn");
+  EXPECT_EQ(parse_config("log_level=debug\n", "h").log_level, "debug");
+  EXPECT_EQ(parse_config("log_level = INFO\n", "h").log_level, "info");
+  EXPECT_EQ(parse_config("log_level=error\n", "h").log_level, "error");
+  EXPECT_EQ(parse_config("log_level=loud\n", "h").log_level, "warn");
+  EXPECT_EQ(parse_config("log_level=debug\nlog_level=\n", "h").log_level, "debug");
+}

@@ -1,0 +1,1 @@
+source "$BR2_EXTERNAL_NAD_PATH/package/sendspin-nad/Config.in"

@@ -82,6 +82,11 @@ App::App(CliOptions opts, Config cfg, std::unique_ptr<PcmDevice> dev, std::uniqu
             }),
       persistence_(opts_.state_dir + "/state.json"),
       client_(std::make_unique<sendspin::SendspinClient>(client_config(cfg_))) {
+  sendspin::SendspinClient::set_log_level(
+      cfg_.log_level == "debug"  ? sendspin::LogLevel::DEBUG
+      : cfg_.log_level == "info" ? sendspin::LogLevel::INFO
+      : cfg_.log_level == "error" ? sendspin::LogLevel::ERROR
+                                  : sendspin::LogLevel::WARN);
   client_->set_persistence_provider(&persistence_);
   client_->set_network_provider(&network_);
   client_->set_listener(static_cast<sendspin::SendspinClientListener*>(this));
@@ -128,7 +133,6 @@ void App::publish_pairing_token() {
     return;
   }
   const std::string tok(token->data(), token->size());
-  app_log(LOG_NOTICE, "pairing token: %s", tok.c_str());
   const std::string path = opts_.state_dir + "/pairing-token";
   const std::string tmp = path + ".tmp";
   int fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
@@ -144,7 +148,9 @@ void App::publish_pairing_token() {
   if (!ok || std::rename(tmp.c_str(), path.c_str()) != 0) {
     app_log(LOG_WARNING, "cannot write %s: %s", path.c_str(), std::strerror(errno));
     ::unlink(tmp.c_str());
+    return;
   }
+  app_log(LOG_NOTICE, "pairing token written to %s", path.c_str());
 }
 
 int App::run(const std::atomic<bool>& stop) {

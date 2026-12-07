@@ -47,6 +47,13 @@ Config parse_config(std::string_view text, std::string default_name) {
     else if (k == "max_db") parse_num(v, c.max_db);
     else if (k == "delay_us") parse_num(v, c.delay_us);
     else if (k == "formats") { if (!v.empty()) c.formats = std::string(v); }
+    else if (k == "log_level") {
+      std::string l;
+      for (char ch : v) l += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+      if (l == "debug" || l == "info" || l == "warn" || l == "error") c.log_level = l;
+      else std::fprintf(stderr, "config: log_level=%.*s not understood; keeping default\n",
+                        static_cast<int>(v.size()), v.data());
+    }
     else if (k == "allow_unpaired") {
       if (auto b = parse_bool(v)) c.allow_unpaired = *b;
       else std::fprintf(stderr, "config: allow_unpaired=%.*s not understood; keeping default\n",
