@@ -2,3 +2,5 @@ out/
 out-build.log
 # Your own SSH public keys and other per-install settings (see README)
 local/
+.worktrees/
+.superpowers/
