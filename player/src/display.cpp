@@ -38,7 +38,7 @@ void Display::set_track(const TrackInfo& t) {
   set(title_, "UI.Title", sanitize_text(t.title, max_));
   set(artist_, "UI.Artist", sanitize_text(t.artist, max_));
   set(album_, "UI.Album", sanitize_text(t.album, max_));
-  set(total_, "UI.TotalTime", t.duration_ms ? std::to_string(*t.duration_ms / 1000) : "-1");
+  set(total_, "UI.TotalTime", t.duration_ms && *t.duration_ms > 0 ? std::to_string(*t.duration_ms / 1000) : "-1");
 }
 
 void Display::set_playing(bool playing) { set(state_, "UI.PlayState", playing ? "Play" : "Pause"); }

@@ -10,7 +10,7 @@
 
 struct TrackInfo {
   std::string title, artist, album;
-  std::optional<uint32_t> duration_ms;
+  std::optional<uint32_t> duration_ms;  // nullopt or 0 = unknown
 };
 
 // e.g. "FLAC 24/96", "PCM 16/44.1"

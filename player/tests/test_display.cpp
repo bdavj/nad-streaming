@@ -42,6 +42,14 @@ TEST(Display, UnknownDurationIsMinusOne) {
   EXPECT_TRUE(amp.has("UI.TotalTime", "-1"));
 }
 
+TEST(Display, ZeroDurationIsUnknown) {
+  FakeAmp amp;
+  Display d(amp);
+  d.set_track({"T", "A", "Al", 0});  // live stream / unknown: the library reports 0
+  EXPECT_TRUE(amp.has("UI.TotalTime", "-1"));
+  EXPECT_FALSE(amp.has("UI.TotalTime", "0"));
+}
+
 TEST(Display, UnchangedFieldsNotResent) {
   FakeAmp amp;
   Display d(amp);
