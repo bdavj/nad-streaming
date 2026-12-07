@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
+#include <atomic>
+#include <chrono>
 #include <cerrno>
+#include <thread>
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -11,9 +14,12 @@ namespace {
 struct FakePcm : PcmDevice {
   std::vector<std::string> calls;
   bool opened = false;
+  std::atomic<bool> in_write{false};
+  std::atomic<int> overlaps{0};
   long delay = 0;
   int epipe_on_write = -1;  // 1-based write index that fails once with -EPIPE
   int writes = 0;
+  bool threaded = false;
   size_t frames_written = 0;
   size_t max_per_write = SIZE_MAX;
   std::vector<int32_t> last24;
@@ -22,11 +28,18 @@ struct FakePcm : PcmDevice {
     opened = true;
     return true;
   }
-  void close() override { calls.push_back("close"); opened = false; }
+  void close() override {
+    if (in_write) ++overlaps;
+    calls.push_back("close");
+    opened = false;
+  }
   void drain() override { calls.push_back("drain"); }
   bool is_open() const override { return opened; }
   long write(const void* p, size_t n, int) override {
     ++writes;
+    in_write = true;
+    struct Guard { std::atomic<bool>& b; ~Guard() { b = false; } } g{in_write};
+    if (threaded) std::this_thread::sleep_for(std::chrono::microseconds(50));
     if (writes == epipe_on_write) { calls.push_back("epipe"); return -EPIPE; }
     size_t k = std::min(n, max_per_write);
     frames_written += k;
@@ -130,11 +143,30 @@ TEST(AudioSink, PartialWriteLoopsUntilDone) {
   EXPECT_EQ(f.notes[0].frames, 100u);
 }
 
-TEST(AudioSink, StopDrainsAndCloses) {
+TEST(AudioSink, StopDropsAndCloses) {
   Fx f;
   std::vector<uint8_t> pcm(10 * 4);
   f.sink.write(pcm, {44100, 2, 16}, 100);
   f.sink.stop();
-  EXPECT_EQ(f.dev.calls[f.dev.calls.size() - 2], "drain");
+  EXPECT_EQ(f.dev.count("drain"), 0);
   EXPECT_EQ(f.dev.calls.back(), "close");
+}
+
+TEST(AudioSink, StopFromOtherThreadNeverOverlapsWrite) {
+  Fx f;
+  f.dev.threaded = true;
+  std::atomic<bool> done{false};
+  std::thread w([&] {
+    std::vector<uint8_t> pcm(10 * 4);
+    for (int i = 0; i < 300; ++i) f.sink.write(pcm, {44100, 2, 16}, 100);
+    done = true;
+  });
+  while (!done) {
+    f.sink.stop();
+    std::this_thread::sleep_for(std::chrono::microseconds(30));
+  }
+  w.join();
+  f.sink.stop();
+  EXPECT_EQ(f.dev.overlaps, 0);
+  EXPECT_FALSE(f.dev.opened);
 }

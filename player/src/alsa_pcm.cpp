@@ -25,9 +25,18 @@ bool AlsaPcm::open(uint32_t rate, PcmFormat fmt) {
     return false;
   }
   snd_pcm_uframes_t buf = 0, per = 0;
-  if (snd_pcm_get_params(h, &buf, &per) == 0)
+  if (snd_pcm_get_params(h, &buf, &per) == 0) {
+    // set_params starts the device only when ~the whole buffer is queued; until then
+    // snd_pcm_delay reports queued frames that are not yet playing. Start after one period
+    // so the reported delay is truthful.
+    snd_pcm_sw_params_t* sw;
+    snd_pcm_sw_params_alloca(&sw);
+    if (snd_pcm_sw_params_current(h, sw) < 0 ||
+        snd_pcm_sw_params_set_start_threshold(h, sw, per) < 0 || snd_pcm_sw_params(h, sw) < 0)
+      std::fprintf(stderr, "alsa: could not set start threshold\n");
     std::fprintf(stderr, "alsa: %u Hz buffer %lu period %lu frames\n", rate, (unsigned long)buf,
                  (unsigned long)per);
+  }
   pcm_ = h;
   return true;
 }

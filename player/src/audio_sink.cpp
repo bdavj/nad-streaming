@@ -20,6 +20,7 @@ void AudioSink::report(uint32_t frames) {
 
 size_t AudioSink::write(std::span<const uint8_t> pcm, const sendspin::AudioFormat& fmt,
                         uint32_t timeout_ms) {
+  std::lock_guard<std::mutex> lk(mu_);
   const bool ok_depth = fmt.bits_per_sample == 16 || fmt.bits_per_sample == 24;
   if (!ok_depth || fmt.channels != 2 || fmt.sample_rate == 0) {
     if (!bad_fmt_ || !(*bad_fmt_ == fmt)) {
@@ -110,9 +111,7 @@ size_t AudioSink::write(std::span<const uint8_t> pcm, const sendspin::AudioForma
 }
 
 void AudioSink::stop() {
-  if (dev_.is_open()) {
-    dev_.drain();
-    dev_.close();
-  }
+  std::lock_guard<std::mutex> lk(mu_);
+  if (dev_.is_open()) dev_.close();
   cur_.reset();
 }
