@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
 
   std::unique_ptr<PcmDevice> dev;
   if (o.sink == SinkKind::Wav) {
-    dev = std::make_unique<WavPcm>(o.wav_path);
+    dev = std::make_unique<WavPcm>(o.wav_path, /*realtime=*/true);  // paced like a DAC
   } else {
 #ifdef __linux__
     dev = std::make_unique<AlsaPcm>("hw:0,0");

@@ -64,6 +64,7 @@ set(PLAYER_TEST_SOURCES
   tests/test_policy.cpp
   tests/test_formats.cpp
   tests/test_cli.cpp
+  tests/test_wav_pcm.cpp
 )
 # ---------------------------------------------------------------------------------
 
