@@ -226,3 +226,60 @@ TEST_F(PolicyTest, IgnoresRemoteOnOtherSource) {
   msg("Media.Action", "Play", t0);
   EXPECT_TRUE(client.cmds.empty());
 }
+
+TEST_F(PolicyTest, PowerUpAnnouncementDoesNotLeave) {
+  set(false, 2);
+  policy.on_stream_start(t0);
+  msg("Main.Power", "On", t0 + 1s);
+  msg("Main.Source", "2", t0 + 1s);  // amp's old input, before our select takes effect
+  EXPECT_EQ(client.leaves, 0);
+  EXPECT_EQ(amp.sent, S({{"Main.Power", "On"}, {"Main.Source", "9"}}));
+  msg("Main.Source", "9", t0 + 2s);
+  msg("Main.Source", "2", t0 + 3s);
+  EXPECT_EQ(client.leaves, 1);
+}
+
+TEST_F(PolicyTest, AlreadyOnOtherSourceGuarded) {
+  set(true, 2);
+  policy.on_stream_start(t0);
+  msg("Main.Source", "2", t0 + 1s);
+  EXPECT_EQ(client.leaves, 0);
+  msg("Main.Source", "9", t0 + 2s);
+  msg("Main.Power", "Off", t0 + 3s);
+  EXPECT_EQ(client.leaves, 1);
+}
+
+TEST_F(PolicyTest, GuardTimeoutLeavesIfStillOtherSource) {
+  set(true, 2);
+  policy.on_stream_start(t0);
+  policy.tick(t0 + 2s);
+  EXPECT_EQ(client.leaves, 0);
+  policy.tick(t0 + 3s);
+  EXPECT_EQ(client.leaves, 1);
+}
+
+TEST_F(PolicyTest, GuardTimeoutNoLeaveIfStateUnknown) {
+  policy.on_stream_start(t0);  // power unknown -> power on path
+  policy.tick(t0 + 5s);
+  policy.tick(t0 + 9s);
+  EXPECT_EQ(client.leaves, 0);
+}
+
+TEST_F(PolicyTest, LeaveCalledOncePerStream) {
+  set(true, 9);
+  policy.on_stream_start(t0);
+  msg("Main.Source", "2", t0 + 1s);
+  msg("Main.Source", "3", t0 + 2s);
+  msg("Main.Power", "Off", t0 + 3s);
+  EXPECT_EQ(client.leaves, 1);
+}
+
+TEST_F(PolicyTest, StreamStartAfterLeaveReselects) {
+  set(true, 9);
+  policy.on_stream_start(t0);
+  msg("Main.Source", "2", t0 + 1s);
+  EXPECT_EQ(client.leaves, 1);
+  policy.on_stream_start(t0 + 10s);  // no on_stream_end happened
+  EXPECT_EQ(amp.sent, S({{"Main.Source", "9"}}));
+  EXPECT_TRUE(policy.streaming());
+}

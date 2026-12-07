@@ -7,6 +7,7 @@
 namespace {
 constexpr int kSendspinSource = 9;
 constexpr auto kSelectDelay = std::chrono::seconds(5);
+constexpr auto kSelectGuard = std::chrono::seconds(3);
 }  // namespace
 
 Policy::Policy(AmpPort& amp, ClientPort& client, Display& display, VolumeMap vm,
@@ -18,7 +19,17 @@ bool Policy::on_sendspin_source() const {
   return s.source && *s.source == kSendspinSource;
 }
 
-void Policy::select_source() { amp_.send("Main.Source", "9"); }
+void Policy::select_source(Clock::time_point now) {
+  amp_.send("Main.Source", "9");
+  select_guard_deadline_ = now + kSelectGuard;
+}
+
+void Policy::leave_stream() {
+  streaming_ = false;  // at most one leave per stream; next start is a fresh start
+  pending_select_deadline_.reset();
+  select_guard_deadline_.reset();
+  client_.leave();
+}
 
 void Policy::on_stream_start(Clock::time_point now) {
   if (streaming_) return;  // format update
@@ -29,7 +40,7 @@ void Policy::on_stream_start(Clock::time_point now) {
     amp_.send("Main.Power", "On");
     pending_select_deadline_ = now + kSelectDelay;
   } else if (!(s.source && *s.source == kSendspinSource)) {
-    select_source();
+    select_source(now);
   }
   display_.set_enabled(true);
   display_.set_playing(true);
@@ -55,7 +66,7 @@ void Policy::on_ma_muted(bool muted) {
   last_muted_ = muted;
 }
 
-void Policy::on_amp_message(const AmpMessage& m, Clock::time_point) {
+void Policy::on_amp_message(const AmpMessage& m, Clock::time_point now) {
   if (m.key == "Main.Power" || m.key == "Main.Source") {
     auto s = amp_.state();
     bool power = s.power.value_or(false);
@@ -64,15 +75,18 @@ void Policy::on_amp_message(const AmpMessage& m, Clock::time_point) {
       power = m.value == "On";
       if (power && pending_select_deadline_) {
         pending_select_deadline_.reset();
-        select_source();
+        select_source(now);
       }
     } else {
       source = std::atoi(m.value.c_str());
     }
     bool on9 = power && source == kSendspinSource;
     display_.set_enabled(on9);
-    // While we are still powering on / selecting, transient states are ours, not the user's.
-    if (!on9 && streaming_ && !pending_select_deadline_) client_.leave();
+    if (m.key == "Main.Source" && source == kSendspinSource) select_guard_deadline_.reset();
+    // While powering on / selecting, the amp's announcements of its old state are not the
+    // user's doing; the guard ends on Source=9 or a short timeout (see tick).
+    bool guarded = pending_select_deadline_ || select_guard_deadline_;
+    if (!on9 && streaming_ && !guarded) leave_stream();
   } else if (m.key == "Main.Volume") {
     char* end = nullptr;
     double db = std::strtod(m.value.c_str(), &end);
@@ -103,7 +117,14 @@ void Policy::on_amp_message(const AmpMessage& m, Clock::time_point) {
 void Policy::tick(Clock::time_point now) {
   if (pending_select_deadline_ && now >= *pending_select_deadline_) {
     pending_select_deadline_.reset();
-    select_source();
+    select_source(now);
+  }
+  if (select_guard_deadline_ && now >= *select_guard_deadline_) {
+    select_guard_deadline_.reset();
+    auto s = amp_.state();
+    bool off = s.power && !*s.power;
+    bool other = s.source && *s.source != kSendspinSource;
+    if (streaming_ && (off || other)) leave_stream();
   }
   if (idle_deadline_ && now >= *idle_deadline_) {
     idle_deadline_.reset();

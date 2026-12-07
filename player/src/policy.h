@@ -25,7 +25,8 @@ class Policy {
 
  private:
   bool on_sendspin_source() const;
-  void select_source();
+  void select_source(Clock::time_point now);
+  void leave_stream();
 
   AmpPort& amp_;
   ClientPort& client_;
@@ -35,6 +36,7 @@ class Policy {
 
   bool streaming_ = false;
   std::optional<Clock::time_point> pending_select_deadline_;
+  std::optional<Clock::time_point> select_guard_deadline_;  // Source=9 sent, awaiting echo
   std::optional<Clock::time_point> idle_deadline_;
   std::optional<uint8_t> last_pct_;
   std::optional<bool> last_muted_;
