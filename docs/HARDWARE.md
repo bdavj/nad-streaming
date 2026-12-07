@@ -34,17 +34,18 @@ These are facts we observed on a working card, recorded for interoperability.
   - `UI.Title`, `UI.Artist`, `UI.Album`
   - `UI.PlayState`, `UI.PlayTime`, `UI.TotalTime`
   - `UI.Quality`
+- **The amp only reports to the card while the card's input is selected.** Switching to another input, for example CD, sends the card nothing. The card has to ask: `Main.Source?` and `Main.Power?` are answered whatever the input. The player polls both every 2 s while the amp is on.
 - When you send `Main.Model?`, the amp replies `Main.Model=C368` and `Media.SetSourceID=9`. It also announces its state (`Main.*`) when it powers on.
 
 ## Measured (2026-12-07)
 - **Output rates are exact.** Measured on `hw:0,0` (S24_LE, 10 ms periods, 40 s each) for 44100, 48000, 88200, 96000, 176400 and 192000 Hz. Every rate matched its nominal value to within the measurement resolution (±0.025 %, one period).
-- **Remote → card**, per NAD's protocol documentation; to be confirmed on a real remote:
+- **Remote → card**, confirmed with the amp's own remote in **BLS** mode. In AMP mode the amp sends nothing for Pause.
 
   | Message | Meaning |
   |---|---|
   | `Media.Action=Play` | play |
   | `Media.Action=Pause` | pause |
   | `Media.Action=Stop` | stop |
-  | `Media.Action=SkipForward` | next track (seen from the real remote) |
+  | `Media.Action=SkipForward` | next track |
   | `Media.Action=SkipBack` | previous track, or restart the current one |
 - **`UI.Quality` display text and the maximum field length** are not yet measured. The player defaults to text like `FLAC 24/96` and 64 bytes.

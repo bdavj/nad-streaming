@@ -447,7 +447,7 @@ These are the rules from the spec. Each one is a test, named in brackets.
   - SIGTERM/SIGINT → `client.stop()`, `amp.stop()`, `sink.stop()`, exit 0.
 - [ ] **Step 2: Host smoke test.** `./sendspin-nad --version` prints `sendspin-nad <ver> (sendspin-cpp v0.10.0)`.
 - [ ] **Step 3: Host run against MA.**
-  - Start a throwaway MA with `docker run --network host ghcr.io/music-assistant/server:latest`. Use a Linux host on the LAN, because host networking is needed for mDNS; the Pi at 192.168.1.93 works if Docker is there. Otherwise use Docker Desktop with host networking enabled.
+  - Start a throwaway MA with `docker run --network host ghcr.io/music-assistant/server:latest`. Use a Linux host on the LAN, because host networking is needed for mDNS; a Raspberry Pi works if Docker is there. Otherwise use Docker Desktop with host networking enabled.
   - Advertise the native player by hand: `dns-sd -R sendspin-nad-test _sendspin._tcp local 8928 path=/sendspin` on the Mac.
   - Run `./sendspin-nad --amp none --sink wav:/tmp/out.wav --state-dir /tmp/snad`, plus a pty-backed fake amp: `--amp /dev/ttysNNN` from `socat -d -d pty,raw,echo=0 pty,raw,echo=0`, reading the other end with `cat`.
   - In MA: Connect unpaired, play a 44.1 track then a 96 kHz track, pause, skip.
